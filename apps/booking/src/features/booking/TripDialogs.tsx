@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { PhCheckCircle, PhWarning, PhWarningCircle, PhX } from "@/components/ui/Icon";
 
 export type Toast = { tone: "success" | "warning" | "error"; text: string };
@@ -13,32 +13,68 @@ export interface CancelTarget {
   time: string | null;
 }
 
-/** Confirmation before cancelling: names each trip, because a cancellation reaches the provider. */
-export function CancelDialog({ lines, busy, onKeep, onConfirm }: { lines: CancelTarget[]; busy: boolean; onKeep: () => void; onConfirm: () => void }) {
+/** What a clinic picks from, as the backend's codes (CancellationReasons). The same for every app. */
+export const CANCEL_REASONS = [
+  "PATIENT_REQUEST", "APPOINTMENT_CANCELLED", "APPOINTMENT_MOVED", "PATIENT_ILL", "OTHER_TRANSPORT", "DUPLICATE", "WEATHER", "OTHER",
+] as const;
+export type CancelReason = { reasonCode: string; reason: string | null };
+const MAX_REASON = 300;
+
+/**
+ * Confirmation before cancelling: names each trip, because a cancellation reaches the provider, and asks
+ * why (RE-091). One reason for all of them; words only for "Other".
+ */
+export function CancelDialog({ lines, busy, onKeep, onConfirm }: { lines: CancelTarget[]; busy: boolean; onKeep: () => void; onConfirm: (why: CancelReason) => void }) {
   const t = useTranslations("dashboard");
+  const [code, setCode] = useState<string | null>(null);
+  const [text, setText] = useState("");
+  const [missing, setMissing] = useState(false);
   const list = lines.map((l) => `#${l.number} ${l.patient}${l.time ? ` · ${l.time}` : ""}`).join(" · ");
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => { if (e.key === "Escape" && !busy) onKeep(); };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
   }, [busy, onKeep]);
+  const ready = code !== null && (code !== "OTHER" || text.trim().length > 0);
+  function confirm() {
+    if (!ready || code === null) { setMissing(true); return; }
+    onConfirm({ reasonCode: code, reason: code === "OTHER" ? text.trim() : null });
+  }
   return (
     <div className="fixed inset-0 z-[1300] flex items-center justify-center bg-[var(--ds-scrim)] p-4" onMouseDown={(e) => { if (e.target === e.currentTarget && !busy) onKeep(); }}>
       <div role="alertdialog" aria-modal="true" aria-labelledby="cancel-title" aria-describedby="cancel-body"
-        className="ds-pop w-full max-w-[520px] rounded-xl bg-[var(--ds-surface)] p-6 shadow-[0_30px_70px_rgb(5_25_35/0.45)]">
-        <div className="flex gap-3.5">
-          <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-[var(--ds-error-container)]">
-            <PhWarning size={22} weight="fill" aria-hidden className="text-[var(--ds-error)]" />
-          </span>
-          <div>
-            <h2 id="cancel-title" className="text-lg font-semibold">{t("cancelDialogTitle", { count: lines.length })}</h2>
-            <p id="cancel-body" className="mt-2 text-[13.5px] leading-[1.55] text-[var(--ds-on-surface-variant)]">{t("cancelDialogBody", { list })}</p>
+        className="ds-pop flex max-h-[calc(100dvh-32px)] w-full max-w-[520px] flex-col rounded-xl bg-[var(--ds-surface)] p-6 shadow-[0_30px_70px_rgb(5_25_35/0.45)]">
+        <div className="min-h-0 flex-1 overflow-y-auto">
+          <div className="flex gap-3.5">
+            <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-[var(--ds-error-container)]">
+              <PhWarning size={22} weight="fill" aria-hidden className="text-[var(--ds-error)]" />
+            </span>
+            <div className="min-w-0">
+              <h2 id="cancel-title" className="text-lg font-semibold">{t("cancelDialogTitle", { count: lines.length })}</h2>
+              <p id="cancel-body" className="mt-2 text-[13.5px] leading-[1.55] text-[var(--ds-on-surface-variant)]">{t("cancelDialogBody", { list })}</p>
+            </div>
           </div>
+          <fieldset disabled={busy} className="mt-4">
+            <legend className="mb-1.5 text-[13.5px] font-semibold">{t("cancelWhy")}</legend>
+            {CANCEL_REASONS.map((r) => (
+              <label key={r} className="flex min-h-9 cursor-pointer items-center gap-2.5 rounded-lg px-2 text-[13.5px] hover:bg-[var(--ds-error-container)]/30">
+                <input type="radio" name="cancel-reason" value={r} checked={code === r}
+                  onChange={() => { setCode(r); setMissing(false); }} className="size-4 accent-[var(--ds-error)]" />
+                {t(`cancelReason_${r}`)}
+              </label>
+            ))}
+            {code === "OTHER" && (
+              <textarea autoFocus value={text} maxLength={MAX_REASON} rows={2} aria-label={t("cancelOtherHint")} placeholder={t("cancelOtherHint")}
+                onChange={(e) => { setText(e.target.value); setMissing(false); }}
+                className="mt-1 w-full resize-none rounded-lg border border-[var(--ds-outline)] bg-transparent px-3 py-2 text-[13.5px] outline-none focus:border-[var(--ds-error)]" />
+            )}
+            {missing && <p role="alert" className="mt-2 text-[13px] text-[var(--ds-error)]">{t(code === "OTHER" ? "cancelOtherHint" : "cancelPickReason")}</p>}
+          </fieldset>
         </div>
-        <div className="mt-[22px] flex gap-2.5">
+        <div className="mt-[18px] flex gap-2.5">
           <button type="button" autoFocus disabled={busy} onClick={onKeep}
             className="h-11 flex-1 rounded-lg border border-[var(--ds-outline)] text-[13.5px] font-semibold">{t("keepTrips")}</button>
-          <button type="button" disabled={busy} onClick={onConfirm}
+          <button type="button" disabled={busy} onClick={confirm}
             className="h-11 flex-1 rounded-lg bg-[var(--ds-error)] text-[13.5px] font-bold text-[var(--ds-on-primary)] disabled:opacity-60">
             {busy ? t("cancelling") : t("cancelNTrips", { count: lines.length })}
           </button>

@@ -4,6 +4,11 @@ All notable changes to `apps/booking`. Format: [Keep a Changelog](https://keepac
 
 ## [Unreleased]
 
+**Needs:** Raphael.Backend **2.14.0** (RE-091): an older one refuses the cancellation with its reason.
+
+### Changed
+- Canceling asks why (RE-091): a reason for all the selected trips, with words only for "Other".
+
 ## [0.4.1] - 2026-11-18
 
 **Needs:** Raphael.Backend **2.10.7** (stored trip charges, RE-073).

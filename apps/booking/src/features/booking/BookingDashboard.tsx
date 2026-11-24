@@ -25,7 +25,7 @@ import { isExportable, providerCan } from "@/features/providerPortal/providerTri
 import { tripsCache, type LoadedTrips } from "./tripsCache";
 import { LiveEtaTicker } from "@/features/tracking/LiveEtaTicker";
 import { useLiveTrips } from "@/features/tracking/useLiveTrips";
-import { CancelDialog, ToastBar, type Toast } from "./TripDialogs";
+import { CancelDialog, ToastBar, type CancelReason, type Toast } from "./TripDialogs";
 import { TripModal } from "./TripModal";
 import { InProgressPanel, ListState, NeedsAttention, TableView, TimelineView, type TripActions } from "./TripViews";
 import { useTripsView, ViewSwitch } from "./TripsView";
@@ -276,13 +276,13 @@ export function BookingDashboard({ isIntegrator, isProvider = false, isClinicAdm
     if (fundingReady) onFundingReady();
   }, [fundingReady]);
 
-  async function confirmCancel(lines: TripLine[]) {
+  async function confirmCancel(lines: TripLine[], why: CancelReason) {
     const ids = lines.map((l) => l.trip.tripId ?? "").filter(Boolean);
     setCancelling(true);
     try {
       const r = await api<{ success?: boolean; cancelledCount?: number; attempted?: number }>("BookingPortal/cancel-multiple", {
         method: "POST",
-        body: JSON.stringify(ids),
+        body: JSON.stringify({ tripIds: ids, ...why }),
       });
       // All canceled: they change in place, no list to ask for. A partial cancel asks once, to show
       // which ones the backend refused.
@@ -595,7 +595,7 @@ export function BookingDashboard({ isIntegrator, isProvider = false, isClinicAdm
           </>} />))}
 
       {asking && (
-        <CancelDialog lines={asking} busy={cancelling} onKeep={() => setAsking(null)} onConfirm={() => void confirmCancel(asking)} />
+        <CancelDialog lines={asking} busy={cancelling} onKeep={() => setAsking(null)} onConfirm={(why) => void confirmCancel(asking, why)} />
       )}
       {toast && <ToastBar toast={toast} onClose={() => setToast(null)} />}
       {reporting && (

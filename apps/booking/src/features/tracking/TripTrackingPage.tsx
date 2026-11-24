@@ -11,7 +11,7 @@ import {
 import { api } from "@/lib/bff";
 import { useErrorText } from "@/i18n/useErrorText";
 import { formatUsPhone } from "@/features/booking/rules";
-import { CancelDialog, ToastBar, type Toast } from "@/features/booking/TripDialogs";
+import { CancelDialog, ToastBar, type CancelReason, type Toast } from "@/features/booking/TripDialogs";
 import { LiveSheet, NoData, useIsPhone } from "@/features/booking/TripViews";
 import { StatusChip, statusEdge, statusKey } from "@/features/booking/TripStatus";
 import { useRealtime, type TripVehiclePosition } from "@/features/realtime/RealtimeProvider";
@@ -124,11 +124,11 @@ export function TripTrackingPage({ tripId, mapsKey, readOnly = false }: {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [legKey]);
 
-  async function confirmCancel() {
+  async function confirmCancel(why: CancelReason) {
     if (!tracking?.externalTripId) return;
     setCancelling(true);
     try {
-      await api("BookingPortal/cancel-multiple", { method: "POST", body: JSON.stringify([tracking.externalTripId]) });
+      await api("BookingPortal/cancel-multiple", { method: "POST", body: JSON.stringify({ tripIds: [tracking.externalTripId], ...why }) });
       setToast({ tone: "success", text: tDash("toastCanceled", { count: 1 }) });
       await load();
     } catch (e) {
@@ -374,7 +374,7 @@ export function TripTrackingPage({ tripId, mapsKey, readOnly = false }: {
 
       {asking && tracking && (
         <CancelDialog lines={[{ number, patient: tracking.customerName ?? "", time: hhmm(tracking.requestedPickupTime) }]} busy={cancelling}
-          onKeep={() => setAsking(false)} onConfirm={() => void confirmCancel()} />
+          onKeep={() => setAsking(false)} onConfirm={(why) => void confirmCancel(why)} />
       )}
       {toast && <ToastBar toast={toast} onClose={() => setToast(null)} />}
     </div>
