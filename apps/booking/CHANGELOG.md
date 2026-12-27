@@ -9,6 +9,12 @@ All notable changes to `apps/booking`. Format: [Keep a Changelog](https://keepac
 ### Changed
 - Canceling asks why (RE-091): a reason for all the selected trips, with words only for "Other".
 
+## [0.4.2] - 2026-12-27
+
+### Changed
+- Raphael Driver privacy policy: names the Social Security card and the direct deposit form among the documents a driver
+  can upload, as Google Play asks.
+
 ## [0.4.1] - 2026-11-18
 
 **Needs:** Raphael.Backend **2.10.7** (stored trip charges, RE-073).
