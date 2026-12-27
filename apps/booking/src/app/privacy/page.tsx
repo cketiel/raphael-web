@@ -7,7 +7,7 @@ export default function PrivacyPage() {
   return (
     <main style={{ maxWidth: 760, margin: "0 auto", padding: "32px 20px 64px", lineHeight: 1.6 }}>
       <h1>Raphael Driver Privacy Policy</h1>
-      <p><strong>Effective date:</strong> November 4, 2026</p>
+      <p><strong>Effective date:</strong> December 27, 2026</p>
       <p>
         Raphael Driving Health Corp (&quot;Raphael&quot;, &quot;we&quot;) provides non-emergency medical transportation
         technology. This policy explains how the <strong>Raphael Driver</strong> Android app handles information. The app is
@@ -29,8 +29,9 @@ export default function PrivacyPage() {
       </p>
       <p>
         <strong>Photos and documents.</strong> Vehicle inspection photos and signatures, and compliance documents the driver
-        uploads, such as a driver&apos;s license, background check, drug test, medical exam, insurance and course certificates.
-        Some of these are sensitive personal and health information.
+        uploads, such as a driver&apos;s license, background check, drug test, medical exam, insurance, course certificates,
+        Social Security card and direct deposit form.
+        Some of these are sensitive personal, financial and health information.
       </p>
       <p>
         <strong>Messages and device data.</strong> Notifications and messages with the office, text messages sent to passengers
